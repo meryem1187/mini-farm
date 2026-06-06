@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Mini Farm</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:linear-gradient(180deg,#a8f0a2,#eaffd6);
+  min-height:100vh;
+  text-align:center;
+}
+.screen{
+  display:none;
+  padding:20px;
+}
+.active{display:block}
+.welcome{
+  min-height:100vh;
+  background:linear-gradient(135deg,#38b000,#70e000,#ccff33);
+  color:white;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.box{
+  width:95%;
+  max-width:420px;
+  background:white;
+  color:#222;
+  border-radius:28px;
+  padding:25px;
+  box-shadow:0 10px 30px #0004;
+}
+.logo{
+  font-size:65px;
+}
+h1,h2,h3{margin:10px 0}
+input,select{
+  width:100%;
+  padding:14px;
+  margin:8px 0;
+  border:2px solid #d6d6d6;
+  border-radius:14px;
+  font-size:16px;
+}
+button{
+  border:0;
+  border-radius:16px;
+  padding:13px 16px;
+  margin:6px;
+  background:#2f8f3a;
+  color:white;
+  font-size:15px;
+  font-weight:bold;
+  box-shadow:0 4px 8px #0002;
+}
+button:active{transform:scale(.97)}
+.reward{background:#ff9800}
+.danger{background:#c1121f}
+.top{
+  background:linear-gradient(135deg,#1b7f35,#55a630);
+  color:white;
+  padding:15px;
+  border-bottom-left-radius:25px;
+  border-bottom-right-radius:25px;
+}
+.stats{
+  display:flex;
+  justify-content:center;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:12px;
+}
+.card{
+  background:white;
+  padding:10px 13px;
+  border-radius:15px;
+  box-shadow:0 3px 10px #0002;
+  font-weight:bold;
+}
+#farm{
+  display:grid;
+  grid-template-columns:repeat(3,95px);
+  gap:12px;
+  justify-content:center;
+  margin:18px 0;
+}
+.plot{
+  width:95px;
+  height:95px;
+  background:#8b5a2b;
+  border:4px solid #5b3516;
+  border-radius:20px;
+  font-size:38px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  box-shadow:inset 0 0 12px #0004,0 5px 10px #0002;
+}
+.locked{background:#777;border-color:#444}
+.building{background:#d9b46f;border-color:#8d5f22}
+.shop{
+  background:white;
+  margin:14px;
+  padding:14px;
+  border-radius:22px;
+  box-shadow:0 5px 15px #0002;
+}
+.small{font-size:13px;color:#555}
+.footer-space{height:25px}
+</style>
+</head>
+
+<body>
+
+<div id="welcomeScreen" class="welcome screen active">
+  <div class="box">
+    <div class="logo">🌾</div>
+    <h1>Mini Farm</h1>
+    <p id="welcomeText">A relaxing farming game after a long day.</p>
+
+    <input id="playerName" placeholder="Your name / اسمك">
+    <input id="farmName" placeholder="Farm name / اسم المزرعة">
+
+    <select id="language">
+      <option value="ar">العربية</option>
+      <option value="en">English</option>
+    </select>
+
+    <button onclick="startGame()">ابدأ اللعب / Start</button>
+  </div>
+</div>
+
+<div id="gameScreen" class="screen">
+
+  <div class="top">
+    <h2 id="title">🌾 Mini Farm</h2>
+    <div id="subtitle">مزرعتك الهادئة بعد ضغط اليوم</div>
+  </div>
+
+  <div class="stats">
+    <div class="card">💰 <span id="coinsTxt">العملات</span>: <span id="coins">0</span></div>
+    <div class="card">🌱 <span id="seedsTxt">البذور</span>: <span id="seeds">0</span></div>
+    <div class="card">⭐ <span id="levelTxt">المستوى</span>: <span id="level">1</span></div>
+  </div>
+
+  <div id="farm"></div>
+
+  <div class="shop">
+    <h3 id="shopTitle">🏪 المتجر</h3>
+    <button onclick="buySeed()" id="buySeedBtn">شراء بذرة - 5 عملات</button>
+    <button onclick="unlockLand()" id="landBtn">شراء أرض جديدة - 40 عملة</button>
+    <button onclick="buyHouse()" id="houseBtn">بناء بيت المزارع - 100 عملة</button>
+    <button onclick="buyBarn()" id="barnBtn">بناء مخزن - 150 عملة</button>
+    <button class="reward" onclick="watchRewardAd()" id="adBtn">🎥 شاهد إعلان واحصل على 50 عملة</button>
+    <button onclick="requestNotifications()" id="notifyBtn">🔔 تفعيل الإشعارات</button>
+  </div>
+
+  <div class="shop">
+    <h3 id="guideTitle">📌 طريقة اللعب</h3>
+    <p class="small" id="guideText">
+      ازرع، انتظر، احصد، واجمع العملات لتوسيع مزرعتك.
+    </p>
+    <button class="danger" onclick="resetGame()" id="resetBtn">إعادة اللعبة</button>
+  </div>
+
+  <div class="footer-space"></div>
+</div>
+
+<script>
+const T = {
+  ar:{
+    subtitle:"مزرعتك الهادئة بعد ضغط اليوم",
+    coins:"العملات", seeds:"البذور", level:"المستوى",
+    shop:"🏪 المتجر",
+    buySeed:"شراء بذرة 🌱 - 5 عملات",
+    land:"شراء أرض جديدة 🟫 - 40 عملة",
+    house:"بناء بيت المزارع 🏠 - 100 عملة",
+    barn:"بناء مخزن 🏚️ - 150 عملة",
+    ad:"🎥 شاهد إعلان واحصل على 50 عملة",
+    notify:"🔔 تفعيل الإشعارات",
+    guide:"📌 طريقة اللعب",
+    guideText:"اضغط على الأرض الفارغة للزراعة. بعد 5 ثواني يصبح المحصول جاهزاً. احصد المحصول واجمع العملات ثم اشترِ أراضي ومباني جديدة.",
+    reset:"إعادة اللعبة",
+    noSeeds:"لا يوجد بذور. اشترِ بذور من المتجر.",
+    growing:"النبتة ما زالت تكبر.",
+    locked:"هذه الأرض مقفلة. اشترِ أرضاً جديدة.",
+    noCoins:"لا تملك عملات كافية.",
+    adReady:"هنا لاحقاً سيتم تشغيل إعلان Start.io الحقيقي.",
+    reward:"🎁 حصلت على 50 عملة!",
+    ready:"🌽 محصولك جاهز!",
+    readyBody:"افتح Mini Farm واحصد المحصول الآن.",
+    notifyOk:"تم تفعيل الإشعارات.",
+    levelUp:"🎉 وصلت إلى مستوى جديد!"
+  },
+  en:{
+    subtitle:"Your relaxing farm after a long day",
+    coins:"Coins", seeds:"Seeds", level:"Level",
+    shop:"🏪 Store",
+    buySeed:"Buy Seed 🌱 - 5 Coins",
+    land:"Buy New Land 🟫 - 40 Coins",
+    house:"Build Farmer House 🏠 - 100 Coins",
+    barn:"Build Barn 🏚️ - 150 Coins",
+    ad:"🎥 Watch Ad and Get 50 Coins",
+    notify:"🔔 Enable Notifications",
+    guide:"📌 How to Play",
+    guideText:"Tap an empty land to plant. After 5 seconds, the crop will be ready. Harvest, collect coins, and expand your farm.",
+    reset:"Reset Game",
+    noSeeds:"You have no seeds. Buy seeds from the store.",
+    growing:"The plant is still growing.",
+    locked:"This land is locked. Buy new land.",
+    noCoins:"Not enough coins.",
+    adReady:"Later this button will open a real Start.io ad.",
+    reward:"🎁 You received 50 coins!",
+    ready:"🌽 Your crop is ready!",
+    readyBody:"Open Mini Farm and harvest your crop now.",
+    notifyOk:"Notifications enabled.",
+    levelUp:"🎉 Level up!"
+  }
+};
+
+let game = JSON.parse(localStorage.getItem("miniFarmPro")) || null;
+
+function startGame(){
+  const name = document.getElementById("playerName").value.trim() || "Farmer";
+  const farmName = document.getElementById("farmName").value.trim() || "Mini Farm";
+  const lang = document.getElementById("language").value;
+
+  game = {
+    player:name,
+    farmName:farmName,
+    lang:lang,
+    coins:40,
+    seeds:6,
+    level:1,
+    xp:0,
+    plots:Array(12).fill("locked"),
+    buildings:[]
+  };
+
+  for(let i=0;i<6;i++) game.plots[i]="empty";
+  save();
+  openGame();
+}
+
+function openGame(){
+  document.getElementById("welcomeScreen").classList.remove("active");
+  document.getElementById("gameScreen").classList.add("active");
+  document.body.dir = game.lang === "ar" ? "rtl" : "ltr";
+  applyLang();
+  render();
+}
+
+function applyLang(){
+  const l = T[game.lang];
+  document.getElementById("title").textContent = "🌾 " + game.farmName;
+  document.getElementById("subtitle").textContent = l.subtitle;
+  document.getElementById("coinsTxt").textContent = l.coins;
+  document.getElementById("seedsTxt").textContent = l.seeds;
+  document.getElementById("levelTxt").textContent = l.level;
+  document.getElementById("shopTitle").textContent = l.shop;
+  document.getElementById("buySeedBtn").textContent = l.buySeed;
+  document.getElementById("landBtn").textContent = l.land;
+  document.getElementById("houseBtn").textContent = l.house;
+  document.getElementById("barnBtn").textContent = l.barn;
+  document.getElementById("adBtn").textContent = l.ad;
+  document.getElementById("notifyBtn").textContent = l.notify;
+  document.getElementById("guideTitle").textContent = l.guide;
+  document.getElementById("guideText").textContent = l.guideText;
+  document.getElementById("resetBtn").textContent = l.reset;
+}
+
+function save(){
+  localStorage.setItem("miniFarmPro", JSON.stringify(game));
+}
+
+function update(){
+  document.getElementById("coins").textContent = game.coins;
+  document.getElementById("seeds").textContent = game.seeds;
+  document.getElementById("level").textContent = game.level;
+  save();
+}
+
+function render(){
+  const farm = document.getElementById("farm");
+  farm.innerHTML = "";
+
+  game.plots.forEach((state,index)=>{
+    const div = document.createElement("div");
+    div.className = "plot";
+
+    if(state==="locked"){div.classList.add("locked");div.textContent="🔒";}
+    if(state==="empty") div.textContent="";
+    if(state==="seed") div.textContent="🌱";
+    if(state==="grown") div.textContent="🌽";
+    if(state==="house"){div.classList.add("building");div.textContent="🏠";}
+    if(state==="barn"){div.classList.add("building");div.textContent="🏚️";}
+
+    div.onclick=()=>clickPlot(index);
+    farm.appendChild(div);
+  });
+
+  update();
+}
+
+function clickPlot(index){
+  const l = T[game.lang];
+  const state = game.plots[index];
+
+  if(state==="locked") return alert(l.locked);
+
+  if(state==="empty"){
+    if(game.seeds<=0) return alert(l.noSeeds);
+
+    game.seeds--;
+    game.plots[index]="seed";
+    render();
+
+    setTimeout(()=>{
+      if(game.plots[index]==="seed"){
+        game.plots[index]="grown";
+        render();
+        notify(l.ready,l.readyBody);
+      }
+    },5000);
+    return;
+  }
+
+  if(state==="seed") return alert(l.growing);
+
+  if(state==="grown"){
+    let reward = 10;
+    if(game.buildings.includes("house")) reward += 3;
+    if(game.buildings.includes("barn")) reward += 5;
+
+    game.coins += reward;
+    game.xp += 10;
+    game.plots[index]="empty";
+
+    if(game.xp >= game.level * 50){
+      game.xp = 0;
+      game.level++;
+      game.coins += 25;
+      alert(l.levelUp);
+    }
+
+    render();
+  }
+}
+
+function buySeed(){
+  const l=T[game.lang];
+  if(game.coins>=5){
+    game.coins-=5;
+    game.seeds++;
+    render();
+  }else alert(l.noCoins);
+}
+
+function unlockLand(){
+  const l=T[game.lang];
+  const index = game.plots.indexOf("locked");
+  if(index===-1) return alert("All lands are unlocked.");
+  if(game.coins>=40){
+    game.coins-=40;
+    game.plots[index]="empty";
+    render();
+  }else alert(l.noCoins);
+}
+
+function buyHouse(){
+  const l=T[game.lang];
+  if(game.buildings.includes("house")) return;
+  const index = game.plots.indexOf("empty");
+  if(index===-1) return alert(l.noCoins);
+  if(game.coins>=100){
+    game.coins-=100;
+    game.buildings.push("house");
+    game.plots[index]="house";
+    render();
+  }else alert(l.noCoins);
+}
+
+function buyBarn(){
+  const l=T[game.lang];
+  if(game.buildings.includes("barn")) return;
+  const index = game.plots.indexOf("empty");
+  if(index===-1) return alert(l.noCoins);
+  if(game.coins>=150){
+    game.coins-=150;
+    game.buildings.push("barn");
+    game.plots[index]="barn";
+    render();
+  }else alert(l.noCoins);
+}
+
+function watchRewardAd(){
+  const l=T[game.lang];
+
+  alert(l.adReady);
+
+  // مؤقتاً فقط للتجربة.
+  // لاحقاً يتم استبداله بكود Start.io Rewarded Ad الحقيقي.
+  game.coins += 50;
+  render();
+
+  alert(l.reward);
+}
+
+function requestNotifications(){
+  const l=T[game.lang];
+
+  if(!("Notification" in window)){
+    alert("Notifications not supported.");
+    return;
+  }
+
+  Notification.requestPermission().then(permission=>{
+    if(permission==="granted"){
+      alert(l.notifyOk);
+      notify("Mini Farm","Notifications are now active.");
+    }
+  });
+}
+
+function notify(title,body){
+  if("Notification" in window && Notification.permission==="granted"){
+    new Notification(title,{body:body});
+  }
+}
+
+function resetGame(){
+  localStorage.removeItem("miniFarmPro");
+  location.reload();
+}
+
+if(game){
+  openGame();
+}
+</script>
+
+</body>
+</html>
